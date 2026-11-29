@@ -136,7 +136,12 @@ namespace Chubrik
 
         /// <summary>v0.27: voice pieces go to the friend's own topic (nobody else gets them).</summary>
         public const string VoiceTopic = "chubrik/v1/voice";
-        string Subs => Topic + "\n" + StatsTopic + "/#" + "\n" + VoiceTopic + "/" + Id;
+        string Subs => Topic + "\n" + StatsTopic + "/#" + "\n" + VoiceTopic + "/" + Id + "\n" + Admin.BanTopic + "/#";
+
+        public void PublishAll(string topic, string m, bool retain)
+        {
+            foreach (var r in relays) if (r.link != null && r.link.Ready) r.link.Publish(topic, m, retain);
+        }
 
         public void SendTo(string topic, string m)
         {
@@ -245,7 +250,7 @@ namespace Chubrik
 
             var p = PlayerCtl.I;
             bool playing = p != null && !p.MenuOrbit;
-            if (now >= helloT && playing)
+            if (now >= helloT && playing && !Admin.Banned)
             {
                 helloT = now + 3f;
                 lookStr = LookString(Save.CurrentLook());
@@ -326,6 +331,7 @@ namespace Chubrik
             var f = text.Split('|');
             if (f.Length < 2) return;
             string id = f[1];
+            if (f[0] == "BAN" || f[0] == "UNBAN") { Admin.OnNet(f); return; }   // 29.11 signed bans from the admin
             if (id == Id && f[0] != "R") return;   // our own message back from the relay
             float now = Time.unscaledTime;
             switch (f[0])

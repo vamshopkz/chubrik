@@ -21,6 +21,7 @@ namespace Chubrik
 
         public static void Open()
         {
+            if (Admin.Banned) { Admin.ShowBanned(); return; }   // 29.11 banned by the admin: no playing
             Close();
             var dim = UIKit.Img(UIRoot.TopLayer, UIKit.White, new Color(0.05f, 0.12f, 0.3f, 0.96f), "CharSlots", true);
             UIKit.Fill(dim.rectTransform);
@@ -157,6 +158,7 @@ namespace Chubrik
             {
                 var n = Online.Clean(input.text);
                 if (n.Length > 16) n = n.Substring(0, 16);
+                if (!Admin.NickAllowed(n)) { AudioFx.Play("error"); Hud.Toast("Ник «Админ» может быть только у настоящего админа", UIKit.Red); return; }
                 Save.SetCharNick(idx, n);
                 AudioFx.Play("buy");
                 Hud.Toast(n.Length > 0 ? "Новый ник: " + n : "Ник сброшен", UIKit.Green);

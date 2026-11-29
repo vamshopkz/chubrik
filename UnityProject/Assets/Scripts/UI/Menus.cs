@@ -99,7 +99,7 @@ namespace Chubrik
                 w.Row("Игроки онлайн", Online.I != null && Online.I.Peers.Count > 0 ? $"Сейчас играют: {Online.I.Peers.Count} — нажми и окажешься рядом" : "Кто сейчас играет — можно прийти к ним", "СМОТРЕТЬ", UIKit.Violet, PlayersUI.Open);
                 if (Online.I != null && Online.I.RoomWith != null) w.Row("Ты в комнате с другом", "Выйди, если хочешь играть один", "ВЫЙТИ", UIKit.Red, () => Online.I.LeaveRoom());
                 if (Worlds.Current == 1 && !Worlds.Level) w.Row("Футбол", Football.Inside(PlayerCtl.I.transform.position) ? "Ты на стадионе" : "Стадион: 10 уровней или матч с другом", Football.Inside(PlayerCtl.I.transform.position) ? "В ЛОББИ" : "ИГРАТЬ", UIKit.Green, () => { if (Football.Inside(PlayerCtl.I.transform.position)) { Window.Close(); Football.Leave(); } else Football.Menu(); });
-                if (Save.P.cheatAdmin) w.Row("Админ-панель", "Копируй вещи и ставь их куда хочешь", "ОТКРЫТЬ", UIKit.Red, () => { Window.Close(); AdminPanel.Open(); });
+                if (Admin.Is) w.Row("Админ-панель", "Ты админ: копируй вещи, ставь их, полёт и бан игроков", "ОТКРЫТЬ", UIKit.Red, () => { Window.Close(); Save.P.adminOn = true; Save.Write(); AdminPanel.Open(); });
                 w.Row("Промокоды", "Напиши секретное слово — и случится что-то интересное", "ВВЕСТИ", UIKit.Pink, PromoWindow);
                 w.Row("Таблица рекордов", "Кто больше всех собрал монет, друзей, миров, жетонов и яиц", "СМОТРЕТЬ", UIKit.Orange, RecordsUI.Open);
                 w.Row("Настройки", null, "ОТКРЫТЬ", UIKit.Blue, Settings);
@@ -170,7 +170,6 @@ namespace Chubrik
                         ("ВЫКЛ", UIKit.Red, !P.navigatorOn, () => { P.navigatorOn = false; Save.Write(); Window.Refresh(); }),
                     });
                 w.Row("Обучение", "Видео с голосом: как играть, куда идти и что нажимать", "СМОТРЕТЬ", UIKit.Green, () => { Window.Close(); Tutorial.Play(); });   // 21.11
-                w.Row("Читы", "Полёт, бесконечные монеты и админ-панель", "ЧИТЫ", UIKit.Red, Cheats.Open, true, UIKit.Red);
                 w.Row("Версии игры", "Сейчас: " + Application.version + " · можно выбрать новую или старую", "ВЫБРАТЬ", UIKit.Blue, VersionsUI.Open);
                 w.Text("На телефоне: A — прыжок (нажми два раза — двойной прыжок), B — удар. Рывок вперёд «хэ-хэй»: беги, нажми B, а сразу за ним A. Не допрыгнул до края — чубрик сам зацепится и залезет. Прыжок вниз: A, потом B — маленький; A и держи B — летит вниз головой. 2×A и B — летит вниз-вперёд животом, встать — A. 2×A и держи B — вниз и отскок выше дома. Кнопка «СТИКЕРЫ» сверху — стикеры, B у друга — его история, B у сундука — открыть.", 24, UIKit.Gold);
                 w.Text("Управление на компьютере: WASD — бег, ПРОБЕЛ — прыжок и двойной прыжок (держи с крыльями — полёт), F или клик — удар (рывок: беги, F, потом ПРОБЕЛ), Q — стикеры, E — войти, мышь — камера, Esc — меню.", 24, UIKit.Muted);
@@ -190,6 +189,7 @@ namespace Chubrik
             {
                 var n = Online.Clean(input.text);
                 if (n.Length > 16) n = n.Substring(0, 16);
+                if (!Admin.NickAllowed(n)) { AudioFx.Play("error"); Hud.Toast("Ник «Админ» может быть только у настоящего админа", UIKit.Red); return; }
                 Save.P.nick = n; Save.Write();
                 AudioFx.Play("buy");
                 Hud.Toast(n.Length > 0 ? "Ник сохранён: " + n : "Ник сброшен: " + Online.Nick, UIKit.Green);
@@ -310,6 +310,23 @@ namespace Chubrik
             {
                 Window.Close();
                 Cartoon.Play();
+                return true;
+            }
+            if (n.StartsWith(Norm("Админ")) && n.Length > 8 && Admin.TryCode(code))
+            {
+                // 29.11 the real admin's secret code: this device becomes the admin
+                Save.P.adminOn = true; Save.Write();
+                Window.Close();
+                AdminPanel.Open();
+                AudioFx.Play("magic");
+                Hud.Toast("Ты админ! Админ-панель — в левом верхнем углу: вещи, полёт и бан игроков", UIKit.Red);
+                return true;
+            }
+            if (n == Norm("GTA 6") || n == Norm("ГТА 6") || n == Norm("GTA VI"))
+            {
+                // 29.11: our own big city with cars (not another game — Чубрик-Сити), you stay in Чубрик
+                Window.Close();
+                City.Enter();
                 return true;
             }
             if (n == Norm("Чубрик"))

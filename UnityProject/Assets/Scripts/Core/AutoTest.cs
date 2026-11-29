@@ -39,6 +39,14 @@ namespace Chubrik
                 Application.Quit();
                 yield break;
             }
+            if (Boot.Has("-city"))
+            {
+                // 29.11 Чубрик-Сити photos + quick checks of the city, the admin, the bans and hide-and-seek
+                yield return CityPhotos();
+                File.WriteAllText(Path.Combine(dir, "autotest.txt"), $"RESULT: {pass} passed, {fail} failed\n" + log);
+                Application.Quit();
+                yield break;
+            }
             if (Boot.Arg("-overview") != null)
             {
                 // a photo of the lobby and of every world from straight above (and the backrooms without their ceiling)
@@ -2175,6 +2183,96 @@ namespace Chubrik
             yield return Wait(0.5f);
             for (float t = 0; t < 6 && Worlds.Current != w; t += Time.deltaTime) yield return null;
             yield return Wait(1.3f);
+        }
+
+        IEnumerator CityPhotos()
+        {
+            var pl = PlayerCtl.I;
+            Menus.Play();
+            yield return Wait(2f);
+            // hide-and-seek: into the black cube and back
+            var before = pl.transform.position;
+            HideSeek.StartSeek();
+            yield return Wait(1f);
+            Check("hide-and-seek: the chubrik is in the black cube", pl.transform.position.y > 590, pl.transform.position.ToString());
+            yield return Shot("city_00_seek_cube");
+            HideSeek.Count(5);
+            yield return Wait(6.5f);
+            Check("hide-and-seek: back after the count", Vector3.Distance(pl.transform.position, before) < 3 && !HideSeek.Seeking, pl.transform.position.ToString());
+            // the promo opens the city
+            Promo.Apply("GTA 6");
+            yield return Wait(2.5f);
+            Check("promo «GTA 6» opens Чубрик-Сити", City.Active && Vector3.Distance(pl.transform.position, City.O) < 200);
+            Check("the city has parked cars and traffic", City.Cars.Count > 20 && City.Traffic.Count > 8, $"{City.Cars.Count} / {City.Traffic.Count}");
+            yield return Shot("city_01_spawn");
+            City.ShotCam = City.O + new Vector3(-150, 120, -190); City.ShotLook = City.O + new Vector3(0, 0, 10);
+            yield return Wait(1.5f);
+            yield return Shot("city_02_overview");
+            City.ShotCam = City.O + new Vector3(-30, 14, -126); City.ShotLook = City.O + new Vector3(10, 6, -80);
+            yield return Wait(1.0f);
+            yield return Shot("city_03_street");
+            City.ShotCam = City.O + new Vector3(-60, 6, -136); City.ShotLook = City.O + new Vector3(0, 3, -128);
+            yield return Wait(1.0f);
+            yield return Shot("city_04_beach");
+            City.ShotCam = null;
+            // get into the gold car (B) and drive
+            var gold = City.Cars[City.Cars.Count - 1];
+            pl.Teleport(gold.transform.position - gold.transform.right * 2.2f + Vector3.up * 0.3f, 0);
+            yield return Wait(0.5f);
+            pl.Attack();
+            yield return Wait(0.3f);
+            Check("B next to a car: the chubrik drives it", City.Driving == gold);
+            var p0 = gold.transform.position;
+            for (float t = 0; t < 2.5f; t += Time.deltaTime) { pl.MoveInput = new Vector2(0, 1); yield return null; }
+            yield return Shot("city_05_driving");
+            for (float t = 0; t < 1.5f; t += Time.deltaTime) { pl.MoveInput = new Vector2(0.8f, 1); yield return null; }
+            pl.MoveInput = Vector2.zero;
+            Check("the car drives forward", Vector3.Distance(gold.transform.position, p0) > 15, $"{Vector3.Distance(gold.transform.position, p0):0.0} m");
+            yield return Wait(1f);
+            yield return Shot("city_06_turn");
+            // a crash into a traffic car: the wanted star and the police car
+            var tc = City.Traffic[0];
+            City.Crashed(gold, tc.GetComponent<Collider>(), 15);
+            yield return Wait(0.5f);
+            Check("a crash brings a star and the police", City.Stars == 1 && City.Police != null);
+            if (City.Police) { City.Police.transform.position = gold.transform.position - gold.transform.forward * 14 + gold.transform.right * 0.5f; City.Police.transform.rotation = gold.transform.rotation; }
+            yield return Wait(0.6f);
+            yield return Shot("city_07_police");
+            for (float t = 0; t < 7 && City.Caught == 0; t += Time.unscaledDeltaTime) yield return null;
+            Check("the police catches you if you stand", City.Stars == 0 && City.Caught == 1, $"stars {City.Stars}, caught {City.Caught}");
+            // a delivery: drive to the yellow ring
+            gold.transform.position = City.JobPos;
+            yield return Wait(0.5f);
+            Check("a delivery pays coins", City.Deliveries == 1);
+            // out of the car and out of the city
+            pl.Attack();
+            yield return Wait(0.5f);
+            Check("B again: out of the car", City.Driving == null && pl.Model.gameObject.activeSelf);
+            City.Leave();
+            yield return Wait(1f);
+            Check("leaving the city: back where we were", !City.Active && Vector3.Distance(pl.transform.position, City.O) > 1000);
+            // the admin
+            Check("cheats are gone for players", !Cheats.EndlessCoins && !Cheats.AdminOn && !Admin.Is);
+            Check("a wrong admin code does nothing", !Admin.TryCode("Админ 0000 0000 0000"));
+            Check("only the admin may be called «Админ»", !Admin.NickAllowed("Админ") && !Admin.NickAllowed("admin_007") && Admin.NickAllowed("Вася"));
+            var fake = new[] { "BAN", Save.P.id, "x", "1", "abcdef" };
+            Admin.OnNet(fake);
+            Check("a fake ban is ignored", !Admin.Banned);
+            var code = Boot.Arg("-admincode");
+            if (code != null)
+            {
+                Check("the admin code makes this device the admin", Admin.TryCode(code) && Admin.Is && Cheats.AdminOn == Save.P.adminOn);
+                Check("the admin's ban signature checks out (a changed one does not)", Admin.SelfTest());
+                Save.P.adminOn = true;
+                yield return Wait(1f);
+                yield return Shot("city_08_admin_panel");
+                Admin.BanWindow();
+                yield return Wait(1f);
+                yield return Shot("city_09_ban_window");
+                Window.Close();
+                Admin.Logout();
+                Check("logout: not the admin any more", !Admin.Is);
+            }
         }
 
         IEnumerator Shot(string name)

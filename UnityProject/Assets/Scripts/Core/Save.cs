@@ -326,6 +326,19 @@ namespace Chubrik
         }
 
         /// <summary>v0.31: the nickname of chubrik <paramref name="i"/> (the played one: its profile; another one: its file).</summary>
+        /// <summary>29.11 the profile ids of every chubrik on this device (a ban is for any of them).</summary>
+        public static HashSet<string> AllIds()
+        {
+            var s = new HashSet<string>();
+            if (P != null && !string.IsNullOrEmpty(P.id)) s.Add(P.id);
+            for (int i = 0; i < meta.slots.Count; i++)
+            {
+                if (i == meta.active) continue;
+                try { var pr = ReadProfile(meta.slots[i].file); if (pr != null && !string.IsNullOrEmpty(pr.id)) s.Add(pr.id); } catch { }
+            }
+            return s;
+        }
+
         public static void SetCharNick(int i, string nick)
         {
             if (i < 0 || i >= meta.slots.Count) return;

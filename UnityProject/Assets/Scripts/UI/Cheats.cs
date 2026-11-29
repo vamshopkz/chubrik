@@ -15,10 +15,10 @@ namespace Chubrik
     public static class Cheats
     {
         public const long FlyPrice = 50_000, CoinsPrice = 100_000, AdminPrice = 30_000_000_000L;
-        public static bool Flying => Save.P.cheatFly && Save.P.flyOn;
-        public static bool EndlessCoins => Save.P.cheatCoins && Save.P.coinsOn;
+        public static bool Flying => Admin.Is && Save.P.flyOn;   // 29.11 the cheats are gone: flying is the admin's only
+        public static bool EndlessCoins => false;
         /// <summary>v0.31: the admin panel stands in the corner while playing (bought and switched on).</summary>
-        public static bool AdminOn => Save.P.cheatAdmin && Save.P.adminOn;
+        public static bool AdminOn => Admin.Is && Save.P.adminOn;   // 29.11 only the real admin (the secret code)
 
         public static void Open()
         {
@@ -97,14 +97,20 @@ namespace Chubrik
             var P = panel.transform;
             var t = UIKit.Txt(P, "АДМИН-ПАНЕЛЬ", 22, UIKit.Red, TextAlignmentOptions.MidlineLeft);
             UIKit.Place(t.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -6), new Vector2(220, 36));
-            var x = UIKit.Button(P, "X", UIKit.Red, () => { Save.P.adminOn = false; Save.Write(); Close(); Hud.Toast("Админ-панель выключена. Включить: Настройки → Читы", UIKit.Muted); }, 22, "Close");
+            var x = UIKit.Button(P, "X", UIKit.Red, () => { Save.P.adminOn = false; Save.Write(); Close(); Hud.Toast("Админ-панель спрятана. Открыть: Меню → Админ-панель", UIKit.Muted); }, 22, "Close");
             UIKit.Place(x.Bg.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-6, -6), new Vector2(48, 40));
             var copy = UIKit.Button(P, "СКОПИРОВАТЬ ВЕЩЬ", UIKit.Blue, StartCopy, 18, "CopyThing");
-            UIKit.Place(copy.Bg.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -52), new Vector2(W - 20, 56));
+            UIKit.Place(copy.Bg.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -48), new Vector2(W - 20, 46));
             var put = UIKit.Button(P, "ПОСТАВИТЬ ВЕЩЬ", UIKit.Green, StartPlace, 18, "PlaceThing");
-            UIKit.Place(put.Bg.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -114), new Vector2(W - 20, 56));
+            UIKit.Place(put.Bg.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -98), new Vector2(W - 20, 46));
+            // 29.11 the real admin: ban a player, fly
+            var ban = UIKit.Button(P, "БАН ИГРОКА", UIKit.Red, Admin.BanWindow, 18, "BanPlayer");
+            UIKit.Place(ban.Bg.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -148), new Vector2(W / 2 - 15, 46));
+            var fly = UIKit.Button(P, Save.P.flyOn ? "ПОЛЁТ: ВКЛ" : "ПОЛЁТ: ВЫКЛ", UIKit.Cyan, null, 18, "AdminFly");
+            fly.OnClick = () => { Save.P.flyOn = !Save.P.flyOn; Save.Write(); fly.Label.text = Save.P.flyOn ? "ПОЛЁТ: ВКЛ" : "ПОЛЁТ: ВЫКЛ"; AudioFx.Play("click"); };
+            UIKit.Place(fly.Bg.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -148), new Vector2(W / 2 - 15, 46));
             info = UIKit.Txt(P, "", 17, Color.white, TextAlignmentOptions.TopLeft, false);
-            UIKit.Place(info.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -178), new Vector2(W - 24, H - 186));
+            UIKit.Place(info.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -200), new Vector2(W - 24, H - 206));
             info.enableAutoSizing = true; info.fontSizeMin = 12; info.fontSizeMax = 17;
             // the move / size buttons: on the right side, only while a copy is picked
             var cp = UIKit.Img(UIRoot.HudLayer, UIKit.Panel, new Color(1, 1, 1, 0.92f), "AdminControls", true);
