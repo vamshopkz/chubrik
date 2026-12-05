@@ -56,4 +56,42 @@ mergeInto(LibraryManager.library, {
   GadGo: function (urlPtr) {
     window.location.href = UTF8ToString(urlPtr);
   },
+  // 04.12 «Подхат»: choose a picture on the computer/phone; it comes back made smaller, as JPG base64.
+  GadPickImage: function (goPtr, methodPtr) {
+    var go = UTF8ToString(goPtr), method = UTF8ToString(methodPtr);
+    var inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*';
+    inp.style.display = 'none';
+    document.body.appendChild(inp);
+    var answered = false;
+    function answer(v) { if (answered) return; answered = true; try { document.body.removeChild(inp); } catch (e) {} SendMessage(go, method, v); }
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0];
+      if (!f) { answer(''); return; }
+      var url = URL.createObjectURL(f);
+      var img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, 1024 / Math.max(img.width, img.height));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        var d = c.toDataURL('image/jpeg', 0.88);
+        answer('b64:' + d.substring(d.indexOf(',') + 1));
+      };
+      img.onerror = function () { answer(''); };
+      img.src = url;
+    };
+    window.addEventListener('focus', function () { setTimeout(function () { if (!inp.files || inp.files.length === 0) answer(''); }, 1500); }, { once: true });
+    inp.click();
+  },
+  // 04.12: a Chubrik photo goes to the person's pictures (downloaded as a file).
+  GadDownload: function (namePtr, ptr, length) {
+    var name = UTF8ToString(namePtr);
+    var blob = new Blob([HEAPU8.slice(ptr, ptr + length)], { type: 'image/jpeg' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 2000);
+  },
 });

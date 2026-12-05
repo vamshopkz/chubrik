@@ -26,6 +26,9 @@ namespace Chubrik
         public bool music = true;
         public int quality = -1;
         public bool wolf;                                    // 15.11: the hero became a wolf (one-time look change done)
+        public string podhat = "";                           // 04.12 «Подхат»: p:id (ready picture) / c:hash (own photo) / "" none
+        public List<string> loved = new List<string>();      // 04.12 «Любимые»: pid|nick|podhat (players we gave a heart)
+        public List<string> lovedBy = new List<string>();    // 04.12 «Кто добавил меня»: pid|nick|podhat
         public string nick = "";                             // 17.11: nickname for the records table (Settings)
         public int footLevel = 1;
         public int footDiff = 1;

@@ -39,10 +39,10 @@ namespace Chubrik
                 Application.Quit();
                 yield break;
             }
-            if (Boot.Has("-city"))
+            if (Boot.Has("-podhat"))
             {
                 // 29.11 Чубрик-Сити photos + quick checks of the city, the admin, the bans and hide-and-seek
-                yield return CityPhotos();
+                yield return PodhatPhotos();
                 File.WriteAllText(Path.Combine(dir, "autotest.txt"), $"RESULT: {pass} passed, {fail} failed\n" + log);
                 Application.Quit();
                 yield break;
@@ -2185,72 +2185,121 @@ namespace Chubrik
             yield return Wait(1.3f);
         }
 
-        IEnumerator CityPhotos()
+        IEnumerator PodhatPhotos()
         {
             var pl = PlayerCtl.I;
             Menus.Play();
             yield return Wait(2f);
-            // hide-and-seek: into the black cube and back
-            var before = pl.transform.position;
-            HideSeek.StartSeek();
-            yield return Wait(1f);
-            Check("hide-and-seek: the chubrik is in the black cube", pl.transform.position.y > 590, pl.transform.position.ToString());
-            yield return Shot("city_00_seek_cube");
-            HideSeek.Count(5);
-            yield return Wait(6.5f);
-            Check("hide-and-seek: back after the count", Vector3.Distance(pl.transform.position, before) < 3 && !HideSeek.Seeking, pl.transform.position.ToString());
-            // the promo opens the city
-            Promo.Apply("GTA 6");
-            yield return Wait(2.5f);
-            Check("promo «GTA 6» opens Чубрик-Сити", City.Active && Vector3.Distance(pl.transform.position, City.O) < 200);
-            Check("the city has parked cars and traffic", City.Cars.Count > 20 && City.Traffic.Count > 8, $"{City.Cars.Count} / {City.Traffic.Count}");
-            yield return Shot("city_01_spawn");
-            City.ShotCam = City.O + new Vector3(-150, 120, -190); City.ShotLook = City.O + new Vector3(0, 0, 10);
-            yield return Wait(1.5f);
-            yield return Shot("city_02_overview");
-            City.ShotCam = City.O + new Vector3(-30, 14, -126); City.ShotLook = City.O + new Vector3(10, 6, -80);
-            yield return Wait(1.0f);
-            yield return Shot("city_03_street");
-            City.ShotCam = City.O + new Vector3(-60, 6, -136); City.ShotLook = City.O + new Vector3(0, 3, -128);
-            yield return Wait(1.0f);
-            yield return Shot("city_04_beach");
-            City.ShotCam = null;
-            // get into the gold car (B) and drive
-            var gold = City.Cars[City.Cars.Count - 1];
-            pl.Teleport(gold.transform.position - gold.transform.right * 2.2f + Vector3.up * 0.3f, 0);
+            Check("GTA 6 is gone: the promo does nothing", !Promo.Apply("GTA 6") && Vector3.Distance(pl.transform.position, Lobby.Spawn) < 30);
+            Window.Close();
+            // the ready podhats (most locked on a fresh save)
+            Podhats.Open();
+            yield return Wait(1.2f);
+            yield return Shot("ph_01_window");
+            UIRoot.Open.GetComponentInChildren<UnityEngine.UI.ScrollRect>().verticalNormalizedPosition = 0;
             yield return Wait(0.5f);
-            pl.Attack();
+            yield return Shot("ph_02_presets_locked");
+            Check("snowman podhat is locked before the Snow valley", !Podhats.Find("snowman").open());
+            var keepDone = new List<int>(Save.P.done); var keepRescued = new List<string>(Save.P.rescued);
+            for (int i = 0; i < 40; i++) Save.P.rescued.Add("test" + i);
+            foreach (var wd in new[] { 2, 3, 4, 5, 6, 7, 8 }) if (!Save.P.done.Contains(wd)) Save.P.done.Add(wd);
+            Check("all worlds open: crown and cup podhats open", Podhats.Find("crown").open() && Podhats.Find("cup").open() && Podhats.Find("snowman").open());
+            Window.Refresh();
             yield return Wait(0.3f);
-            Check("B next to a car: the chubrik drives it", City.Driving == gold);
-            var p0 = gold.transform.position;
-            for (float t = 0; t < 2.5f; t += Time.deltaTime) { pl.MoveInput = new Vector2(0, 1); yield return null; }
-            yield return Shot("city_05_driving");
-            for (float t = 0; t < 1.5f; t += Time.deltaTime) { pl.MoveInput = new Vector2(0.8f, 1); yield return null; }
-            pl.MoveInput = Vector2.zero;
-            Check("the car drives forward", Vector3.Distance(gold.transform.position, p0) > 15, $"{Vector3.Distance(gold.transform.position, p0):0.0} m");
-            yield return Wait(1f);
-            yield return Shot("city_06_turn");
-            // a crash into a traffic car: the wanted star and the police car
-            var tc = City.Traffic[0];
-            City.Crashed(gold, tc.GetComponent<Collider>(), 15);
-            yield return Wait(0.5f);
-            Check("a crash brings a star and the police", City.Stars == 1 && City.Police != null);
-            if (City.Police) { City.Police.transform.position = gold.transform.position - gold.transform.forward * 14 + gold.transform.right * 0.5f; City.Police.transform.rotation = gold.transform.rotation; }
+            UIRoot.Open.GetComponentInChildren<UnityEngine.UI.ScrollRect>().verticalNormalizedPosition = 0;
             yield return Wait(0.6f);
-            yield return Shot("city_07_police");
-            for (float t = 0; t < 7 && City.Caught == 0; t += Time.unscaledDeltaTime) yield return null;
-            Check("the police catches you if you stand", City.Stars == 0 && City.Caught == 1, $"stars {City.Stars}, caught {City.Caught}");
-            // a delivery: drive to the yellow ring
-            gold.transform.position = City.JobPos;
-            yield return Wait(0.5f);
-            Check("a delivery pays coins", City.Deliveries == 1);
-            // out of the car and out of the city
-            pl.Attack();
-            yield return Wait(0.5f);
-            Check("B again: out of the car", City.Driving == null && pl.Model.gameObject.activeSelf);
-            City.Leave();
+            yield return Shot("ph_03_presets_open");
+            Save.P.done = keepDone; Save.P.rescued = keepRescued;
+            Window.Close();
+            // a photo in the game → the Чубрик gallery → the podhat
+            int before = Podhats.Photos().Count;
+            Podhats.TakePhoto();
+            yield return Wait(1.2f);
+            Check("«ФОТО» puts a picture into the Чубрик gallery", Podhats.Photos().Count == before + 1 && Podhats.LastPhoto != null);
+            Podhats.TestPicked(Podhats.LastPhoto);   // as if picked in the phone's gallery
+            yield return Wait(0.3f);
+            Check("a gallery picture becomes the podhat", Podhats.Mine.StartsWith("c:") && Podhats.Tex(Podhats.Mine) != null);
+            Podhats.Open();
             yield return Wait(1f);
-            Check("leaving the city: back where we were", !City.Active && Vector3.Distance(pl.transform.position, City.O) > 1000);
+            yield return Shot("ph_04_gallery");
+            Window.Close();
+            Podhats.Set("p:phone18");
+            // «Игроки онлайн»: podhat + nickname, the hearts
+            for (float t = 0; t < 12 && (Online.I == null || !Online.I.Connected); t += Time.unscaledDeltaTime) yield return null;
+            Check("online relay connected", Online.I != null && Online.I.Connected);
+            var look = Online.LookString(Save.CurrentLook());
+            void Fake()
+            {
+                Online.I.Inject($"H|fake1|{Application.version}|1|{look}|Вася|0|p:snowman|pidvasya");
+                Online.I.Inject($"H|fake2|{Application.version}|4|{look}|Мария|0||pidmaria");
+                Online.I.Inject($"H|fake3|{Application.version}|1|{look}|Вася-2015|0|p:skin|pidv2015");
+                Online.I.Inject($"H|fake4|{Application.version}|5|{look}|Тимур|0|p:portal|pidtimur");
+            }
+            Fake();
+            PlayersUI.Open();
+            yield return Wait(1.5f);
+            yield return Shot("ph_05_players");
+            Hearts.Call(UIRoot.Open);
+            yield return Wait(0.3f);
+            yield return Shot("ph_06_heart_pop");
+            yield return Wait(1.1f);
+            yield return Shot("ph_07_heart_ready");
+            Fake();
+            Hearts.TestGo("pidvasya", "Вася", Online.I.Peers["fake1"]);
+            yield return Wait(0.35f);
+            yield return Shot("ph_08_heart_walk");
+            for (float t = 0; t < 6 && Hearts.Walking; t += Time.unscaledDeltaTime) yield return null;
+            yield return Wait(0.4f);
+            Check("the heart walked to Вася: he is in «Любимые»", Hearts.Loved("pidvasya") && !Hearts.Called);
+            yield return Shot("ph_09_heart_in");
+            // «УБРАТЬ СЕРДЕЧКО»: it jumps out, grows legs/arms/face again and runs away into the game
+            Fake();
+            Hearts.Remove("pidvasya", "Вася");
+            yield return Wait(0.3f);
+            yield return Shot("ph_09b_heart_out");
+            yield return Wait(0.7f);
+            yield return Shot("ph_09c_heart_runs");
+            for (float t = 0; t < 5 && Hearts.Leaving > 0; t += Time.unscaledDeltaTime) yield return null;
+            Check("removing the heart: Вася leaves «Любимые», the heart runs away", !Hearts.Loved("pidvasya") && Hearts.Leaving == 0);
+            // the «СЕРДЕЧКО» button under a player sends the heart straight to them
+            Fake();
+            Window.Refresh();
+            yield return Wait(0.3f);
+            var btn = UIRoot.Open.GetComponentsInChildren<UIButton>().FirstOrDefault(b => b.name == "Invite");
+            Check("players online: «СЕРДЕЧКО» instead of «Пригласить»", btn != null && btn.Label.text == "СЕРДЕЧКО");
+            Hearts.Send("pidvasya", "Вася", Online.I.Peers["fake1"]);
+            yield return Wait(1.3f);
+            yield return Shot("ph_09d_heart_button_walk");
+            for (float t = 0; t < 6 && Hearts.Called; t += Time.unscaledDeltaTime) yield return null;
+            Check("the «СЕРДЕЧКО» button: Вася is in «Любимые» again", Hearts.Loved("pidvasya"));
+            Fake();
+            PlayersUI.Search("вася");
+            yield return Wait(0.6f);
+            int tiles = UIRoot.Open.GetComponentsInChildren<UIButton>().Count(b => b.name.StartsWith("Heart_"));
+            Check("search by nickname finds both «Вася» (heart buttons, no invite)", tiles == 2 && UIRoot.Open.GetComponentsInChildren<UIButton>().Where(b => b.name == "Invite").All(b => b.Label.text.Contains("СЕРДЕЧКО")), tiles.ToString());
+            yield return Shot("ph_10_search");
+            PlayersUI.Search("");
+            PlayersUI.OpenLoved();
+            yield return Wait(0.8f);
+            int loved = UIRoot.Open.GetComponentsInChildren<UIButton>().Count(b => b.name == "Invite");
+            Check("«Любимые» shows only the hearted player, with «Подключиться»", loved == 1, loved.ToString());
+            yield return Shot("ph_11_loved");
+            // somebody hearted us (the line kept on the relay)
+            Online.I.Inject($"HT|fake4|{Save.P.id}|Тимур|pidtimur|p:portal|{Online.NowUnix}");
+            yield return Wait(0.3f);
+            Check("«Кто добавил меня» gets the player who hearted us", Hearts.ByCount >= 1);
+            Fake();
+            PlayersUI.OpenLovedBy();
+            yield return Wait(0.8f);
+            yield return Shot("ph_12_loved_by");
+            Online.I.Inject($"UHT|fake4|{Save.P.id}|pidtimur");
+            Check("taking the heart back removes them", Hearts.ByCount == 0);
+            Window.Close();
+            RecordsUI.Open();
+            yield return Wait(1f);
+            yield return Shot("ph_13_records_hearts");
+            Hearts.Take("pidvasya");
+            Window.Close();
             // the admin
             Check("cheats are gone for players", !Cheats.EndlessCoins && !Cheats.AdminOn && !Admin.Is);
             Check("a wrong admin code does nothing", !Admin.TryCode("Админ 0000 0000 0000"));

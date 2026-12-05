@@ -179,7 +179,6 @@ namespace Chubrik
                 return;
             }
 
-            if (City.Drive(this, dt)) return;   // 29.11 Чубрик-Сити: sitting in a car
             // ---- input ----
             Vector2 mv = MoveInput;
             bool kbJump = false, kbAttack = false;
@@ -673,7 +672,6 @@ namespace Chubrik
 
         public void Attack()
         {
-            if (City.UseB(this)) return;   // 29.11 Чубрик-Сити: B gets into / out of a car
             if (Frozen || plunge != 0 || swim != 0) return;   // in the water B is «dive» (held)
             if (Cheats.Flying && !Grounded) return;   // flying: B is «down», not a plunge
             if (dive == 1 && !Grounded) { attackDownT = Time.time; return; }   // holding B turns the dive into the plunge
@@ -827,7 +825,7 @@ namespace Chubrik
             }
             if (WardrobeView) { WardrobeCamera(); return; }
             if (FootballFans.CameraUpdate(Cam)) return;
-            if (City.CameraUpdate(Cam)) return;   // 29.11 the car camera in Чубрик-Сити   // 19.11 watching someone's football
+   // 19.11 watching someone's football
             wCamInit = false;
             float s = Model.SizeScale;
             // 22.11 diving: the camera follows him under the water — lower, closer, looking along

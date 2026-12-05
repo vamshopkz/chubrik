@@ -68,9 +68,26 @@ namespace Chubrik
                     raw.texture = Preview.I.Portrait(r.look, r.lookStr);
                 }
                 var name = UIKit.Txt(row.transform, (mine ? "Ты — " : "") + r.nick, 30, mine ? UIKit.Ink : Color.white, TextAlignmentOptions.MidlineLeft, false);
-                UIKit.Place(name.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(196, 0), new Vector2(480, 80));
+                UIKit.Place(name.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(196, 0), new Vector2(430, 80));
+                name.enableAutoSizing = true; name.fontSizeMin = 16; name.fontSizeMax = 30;
+                if (!mine && !r.old)
+                {
+                    // 04.12 a heart: into «Любимые» — when they play, you can connect to them from there
+                    var rr = r;
+                    var heart = new GameObject("Heart_" + r.pid, typeof(RectTransform)).AddComponent<RawImage>();
+                    heart.transform.SetParent(row.transform, false);
+                    heart.texture = Hearts.Loved(r.pid) ? Podhats.HeartFull : Podhats.HeartEmpty;
+                    UIKit.Place(heart.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(636, 0), new Vector2(72, 72));
+                    var hb = heart.gameObject.AddComponent<UIButton>();
+                    hb.OnClick = () =>
+                    {
+                        if (Hearts.Loved(rr.pid)) { Hearts.Take(rr.pid); AudioFx.Play("click"); Hud.Toast($"«{rr.nick}» больше не в любимых", UIKit.Orange); }
+                        else { Hearts.Give(rr.pid, rr.nick, ""); AudioFx.Play("coin"); Hud.Toast($"«{rr.nick}» в любимых! Когда он в игре — подключайся из «Любимых»", UIKit.Pink); }
+                        Window.Refresh();
+                    };
+                }
                 var val = UIKit.Txt(row.transform, Value(r), 30, mine ? UIKit.Ink : UIKit.Gold, TextAlignmentOptions.MidlineRight, false);
-                UIKit.Place(val.rectTransform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-20, 0), new Vector2(380, 80));
+                UIKit.Place(val.rectTransform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-20, 0), new Vector2(300, 80));
                 val.enableAutoSizing = true; val.fontSizeMin = 16; val.fontSizeMax = 30;
             }
             int myPlace = list.FindIndex(r => r.pid == me) + 1;

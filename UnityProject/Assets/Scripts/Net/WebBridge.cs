@@ -26,7 +26,13 @@ namespace Chubrik
         public static void Reload() => GadReload();
         /// <summary>Flush the save files to the browser's storage (IndexedDB) right away.</summary>
         public static void SyncFiles() => GadSyncFs();
+        [DllImport("__Internal")] static extern void GadPickImage(string go, string method);
+        [DllImport("__Internal")] static extern void GadDownload(string name, byte[] data, int length);
+        public static void PickImage(string go, string method) => GadPickImage(go, method);
+        public static void Download(string name, byte[] data) => GadDownload(name, data, data.Length);
 #else
+        public static void PickImage(string go, string method) { }
+        public static void Download(string name, byte[] data) { }
         public static int WsOpen(string url) => 0;
         public static int WsState(int id) => 2;
         public static bool WsSend(int id, byte[] data) => false;

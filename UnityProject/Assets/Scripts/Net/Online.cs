@@ -52,7 +52,8 @@ namespace Chubrik
 
         public class Peer
         {
-            public string id, ver = "", lookStr = "", nick = "";
+            public string id, ver = "", lookStr = "", nick = "", podhat = "", pid = "";
+            public string Key => string.IsNullOrEmpty(pid) ? "s:" + id : pid;   // 04.12 the profile (stays the same between games)
             public long lockUntil;   // 19.11: their room is locked until (unix seconds)
             public bool Locked => lockUntil > NowUnix;
             public Look look;
@@ -136,7 +137,7 @@ namespace Chubrik
 
         /// <summary>v0.27: voice pieces go to the friend's own topic (nobody else gets them).</summary>
         public const string VoiceTopic = "chubrik/v1/voice";
-        string Subs => Topic + "\n" + StatsTopic + "/#" + "\n" + VoiceTopic + "/" + Id + "\n" + Admin.BanTopic + "/#";
+        string Subs => Topic + "\n" + StatsTopic + "/#" + "\n" + VoiceTopic + "/" + Id + "\n" + Admin.BanTopic + "/#" + "\n" + Hearts.Topic + "/#";
 
         public void PublishAll(string topic, string m, bool retain)
         {
@@ -157,6 +158,8 @@ namespace Chubrik
             Save.Write();
             if (I != null) I.helloT = 0;   // tell the others now
         }
+        /// <summary>04.12: say hello now (the podhat changed).</summary>
+        public void HelloSoon() => helloT = 0;
         public static string LockTime(long until) => System.DateTimeOffset.FromUnixTimeSeconds(until).ToLocalTime().ToString("HH:mm");
 
         public static string Clean(string s) => (s ?? "").Replace("|", "").Replace(";", "").Replace("\n", "").Trim();
@@ -254,7 +257,7 @@ namespace Chubrik
             {
                 helloT = now + 3f;
                 lookStr = LookString(Save.CurrentLook());
-                Send($"H|{Id}|{Application.version}|{Worlds.Current}|{lookStr}|{Clean(Nick)}|{(Locked ? Save.P.roomLockUntil : 0)}");
+                Send($"H|{Id}|{Application.version}|{Worlds.Current}|{lookStr}|{Clean(Nick)}|{(Locked ? Save.P.roomLockUntil : 0)}|{Clean(Save.P.podhat)}|{Save.P.id}");
             }
             // our line in the records table (kept on the relay), when something changed
             if (now >= recordT && Connected && p != null)
@@ -344,6 +347,8 @@ namespace Chubrik
                     int.TryParse(f[3], out peer.world);
                     if (f.Length >= 6) peer.nick = f[5];
                     peer.lockUntil = f.Length >= 7 && long.TryParse(f[6], out var lu) ? lu : 0;
+                    peer.podhat = f.Length >= 8 ? f[7] : "";
+                    peer.pid = f.Length >= 9 ? f[8] : "";
                     // an older game (before the records): still put them in the table while they are online
                     if (string.Compare(peer.ver, "0.17", StringComparison.Ordinal) < 0 && peer.ver.Length <= 4 && !Records.ContainsKey("s:" + id))
                         Records["s:" + id] = new Record { pid = "s:" + id, nick = string.IsNullOrEmpty(peer.nick) ? "Игрок (старая версия)" : peer.nick, old = true, lookStr = f[4], look = ParseLook(f[4]) };
@@ -405,6 +410,12 @@ namespace Chubrik
                 case "KS":
                     HideSeek.OnSeekNet(f);
                     break;
+                case "PQ": case "PH":
+                    Podhats.OnNet(f);
+                    break;
+                case "HT": case "UHT":
+                    Hearts.OnNet(f);   // 04.12 someone added us to (or took us out of) their «Любимые»
+                    break;
                 case "KR":
                     Rps.OnNet(f);
                     break;
@@ -432,6 +443,13 @@ namespace Chubrik
                     Remove(id);
                     break;
             }
+        }
+
+        /// <summary>04.12: the online player with this profile id (or «s:sessionId» for old versions).</summary>
+        public Peer ByKey(string key)
+        {
+            foreach (var p in Peers.Values) if (p.Key == key) return p;
+            return null;
         }
 
         string NickOf(string id) => Peers.TryGetValue(id, out var p) && p.nick != "" ? p.nick : "Игрок";

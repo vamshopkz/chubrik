@@ -45,14 +45,15 @@ namespace Chubrik
             var col = UIKit.Rect("Buttons", dim.transform);
             UIKit.Place(col, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -170), new Vector2(560, 720));
             var vl = col.gameObject.AddComponent<VerticalLayoutGroup>();
-            vl.spacing = 16; vl.childControlHeight = false; vl.childControlWidth = true; vl.childForceExpandHeight = false;
-            void Btn(string label, Color c, System.Action a, float h = 92, float font = 40)
+            vl.spacing = 12; vl.childControlHeight = false; vl.childControlWidth = true; vl.childForceExpandHeight = false;
+            void Btn(string label, Color c, System.Action a, float h = 78, float font = 38)
             {
                 var b = UIKit.Button(col, label, c, a, font);
                 b.Bg.rectTransform.sizeDelta = new Vector2(560, h);
             }
             Btn("ИГРАТЬ", UIKit.Green, CharSlots.Open, 112, 52);   // 22.11: first pick a chubrik (or make a new one)
             Btn("ИГРОКИ ОНЛАЙН", UIKit.Violet, () => { CloseMain(); PlayersUI.Open(); });
+            Btn("ПОДХАТЫ", UIKit.Pink, () => { CloseMain(); Podhats.Open(); });
             Btn("ТАБЛИЦА РЕКОРДОВ", UIKit.Orange, () => { CloseMain(); RecordsUI.Open(); });
             Btn("ПРОМОКОДЫ", UIKit.Pink, () => { CloseMain(); PromoWindow(); });
             Btn("НАСТРОЙКИ", UIKit.Blue, () => { CloseMain(); Settings(); });
@@ -100,6 +101,7 @@ namespace Chubrik
                 if (Online.I != null && Online.I.RoomWith != null) w.Row("Ты в комнате с другом", "Выйди, если хочешь играть один", "ВЫЙТИ", UIKit.Red, () => Online.I.LeaveRoom());
                 if (Worlds.Current == 1 && !Worlds.Level) w.Row("Футбол", Football.Inside(PlayerCtl.I.transform.position) ? "Ты на стадионе" : "Стадион: 10 уровней или матч с другом", Football.Inside(PlayerCtl.I.transform.position) ? "В ЛОББИ" : "ИГРАТЬ", UIKit.Green, () => { if (Football.Inside(PlayerCtl.I.transform.position)) { Window.Close(); Football.Leave(); } else Football.Menu(); });
                 if (Admin.Is) w.Row("Админ-панель", "Ты админ: копируй вещи, ставь их, полёт и бан игроков", "ОТКРЫТЬ", UIKit.Red, () => { Window.Close(); Save.P.adminOn = true; Save.Write(); AdminPanel.Open(); });
+                w.Row("Подхаты", "Картинка рядом с ником: готовые, фото из игры или из галереи", "ОТКРЫТЬ", UIKit.Pink, Podhats.Open);
                 w.Row("Промокоды", "Напиши секретное слово — и случится что-то интересное", "ВВЕСТИ", UIKit.Pink, PromoWindow);
                 w.Row("Таблица рекордов", "Кто больше всех собрал монет, друзей, миров, жетонов и яиц", "СМОТРЕТЬ", UIKit.Orange, RecordsUI.Open);
                 w.Row("Настройки", null, "ОТКРЫТЬ", UIKit.Blue, Settings);
@@ -180,6 +182,7 @@ namespace Chubrik
         static void NickRow(Window w)
         {
             w.Text("Твой ник: " + Online.Nick, 28, UIKit.Gold);
+            Podhats.SelfRow(w);
             var holder = UIKit.Rect("NickRow", w.Content);
             holder.gameObject.AddComponent<LayoutElement>().minHeight = 92;
             var input = UIKit.Input(holder, "Новый ник", 16, 32);
@@ -320,13 +323,6 @@ namespace Chubrik
                 AdminPanel.Open();
                 AudioFx.Play("magic");
                 Hud.Toast("Ты админ! Админ-панель — в левом верхнем углу: вещи, полёт и бан игроков", UIKit.Red);
-                return true;
-            }
-            if (n == Norm("GTA 6") || n == Norm("ГТА 6") || n == Norm("GTA VI"))
-            {
-                // 29.11: our own big city with cars (not another game — Чубрик-Сити), you stay in Чубрик
-                Window.Close();
-                City.Enter();
                 return true;
             }
             if (n == Norm("Чубрик"))

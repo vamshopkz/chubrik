@@ -22,7 +22,7 @@ namespace Chubrik
         TextMeshProUGUI coins, tokens, keys, friends, toast, hint, navTxt;
         Image flash, crack;
         RectTransform glitch;
-        UIButton menuBtn, enterBtn, jumpBtn, hitBtn, emoteBtn;
+        UIButton menuBtn, enterBtn, jumpBtn, hitBtn, emoteBtn, photoBtn;
         readonly List<Image> hearts = new List<Image>();
         float toastUntil, flashA, crackT, glitchT, heartT;
         long shownCoins = -1, shownTokens = -1; int shownKeys = -1, shownHearts = -1, shownFull = -1;
@@ -132,6 +132,9 @@ namespace Chubrik
             // v0.31: stickers instead of the emotion button — «СТИКЕРЫ» on top, next to «МЕНЮ»
             emoteBtn = UIKit.Button(root, "СТИКЕРЫ", UIKit.Pink, Stickers.Open, 24, "Stickers");
             UIKit.Place(emoteBtn.Bg.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-178 - safe.z, -14 - safe.w), new Vector2(190, 66));
+            // 04.12 «ФОТО»: a picture of the game (for the podhat or the phone's gallery)
+            photoBtn = UIKit.Button(root, "ФОТО", UIKit.Cyan, () => Podhats.TakePhoto(), 24, "Photo");
+            UIKit.Place(photoBtn.Bg.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-380 - safe.z, -14 - safe.w), new Vector2(130, 66));
             touchRoot.gameObject.SetActive(Touch);
             // the enter button must stay above the invisible camera/joystick areas, or they swallow the tap on phones
             enterBtn.transform.SetAsLastSibling();
