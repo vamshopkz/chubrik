@@ -200,6 +200,7 @@ namespace Chubrik
             else { mv = Vector2.zero; JumpHeld = false; }
             AttackHeld = !Frozen && (HoldAttack || Hud.AttackButtonHeld || (!UIRoot.TypingText && (Input.GetKey(KeyCode.F) || (Cursor.lockState == CursorLockMode.Locked && Input.GetMouseButton(0)))));
             Steer = mv;
+            if (Spy.On) { Spy.Input(mv, LookDelta, JumpHeld, AttackHeld); LookDelta = Vector2.zero; vel = Vector3.zero; Anim.speed01 = 0; return; }   // 05.12 watching a player: the joystick flies the camera
             if (kbAttack) Attack();
             yaw += LookDelta.x * 0.9f;
             pitch = Mathf.Clamp(pitch + LookDelta.y * 0.6f, -10f, 65f);
@@ -588,6 +589,7 @@ namespace Chubrik
         /// <summary>Training cactus: knock back + the chosen damage effect (the lobby is safe — no hearts are lost).</summary>
         public void Hurt(Vector3 from)
         {
+            if (Spy.On) return;
             var away = transform.position - from; away.y = 0;
             if (away.sqrMagnitude < 0.01f) away = -transform.forward;
             vel = away.normalized * 9 + Vector3.up * 7;
@@ -599,6 +601,7 @@ namespace Chubrik
         /// <summary>World 2: a mob touched you from the side — knock back and lose a heart.</summary>
         public void HurtBy(Vector3 from)
         {
+            if (Spy.On) return;
             if (invuln > 0) return;
             if (Worlds.Current == 6 || Worlds.Current == World67.Id) { Hurt(from); return; }   // endless lives in the glitch worlds
             var away = transform.position - from; away.y = 0;
@@ -672,6 +675,7 @@ namespace Chubrik
 
         public void Attack()
         {
+            if (Spy.On) return;
             if (Frozen || plunge != 0 || swim != 0) return;   // in the water B is «dive» (held)
             if (Cheats.Flying && !Grounded) return;   // flying: B is «down», not a plunge
             if (dive == 1 && !Grounded) { attackDownT = Time.time; return; }   // holding B turns the dive into the plunge
@@ -824,6 +828,7 @@ namespace Chubrik
                 return;
             }
             if (WardrobeView) { WardrobeCamera(); return; }
+            if (Spy.CameraUpdate(Cam)) return;   // 05.12 watching a player
             if (FootballFans.CameraUpdate(Cam)) return;
    // 19.11 watching someone's football
             wCamInit = false;

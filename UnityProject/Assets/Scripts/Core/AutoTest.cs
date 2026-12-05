@@ -2300,6 +2300,43 @@ namespace Chubrik
             yield return Shot("ph_13_records_hearts");
             Hearts.Take("pidvasya");
             Window.Close();
+            // 05.12 the eye: watch a player — the camera goes to them, we are hidden; they get an eye over the head
+            int sseq = 1;
+            var homeP = pl.transform.position;
+            var vp = Lobby.Spawn + new Vector3(4, 0, 6);
+            void Move(float tt) => Online.I.Inject(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "S|fake1|{0}|1|{1:0.00}|{2:0.00}|{3:0.00}|{4:0}|0.6|0|1", sseq++, vp.x + Mathf.Sin(tt) * 3, vp.y, vp.z + Mathf.Cos(tt) * 3, tt * 57f));
+            Fake(); Move(0);
+            PlayersUI.Open();
+            yield return Wait(1f);
+            int eyes = UIRoot.Open.GetComponentsInChildren<UIButton>().Count(b => b.name.StartsWith("Eye_"));
+            yield return Shot("ph_14_eye_buttons");
+            Check("players online: every player has the eye button", eyes == 4, eyes.ToString());
+            Spy.Start(Online.I.Peers["fake1"]);
+            for (float t = 0; t < 2f; t += Time.unscaledDeltaTime) { if (sseq % 5 == 0) Fake(); Move(t); yield return null; }
+            yield return Shot("ph_15_spy_follow");
+            Check("watching: the camera follows Вася, our chubrik is hidden", Spy.On && Online.I.Peers["fake1"].avatar != null && !pl.Model.gameObject.activeSelf
+                && Vector3.Distance(pl.Cam.transform.position, Online.I.Peers["fake1"].pos) < 12);
+            var c0 = pl.Cam.transform.position;
+            for (float t = 0; t < 1.2f; t += Time.unscaledDeltaTime) { Spy.Input(new Vector2(0.3f, 1), new Vector2(0.4f, 0.05f), t < 0.6f, false); Fake(); Move(2 + t); yield return null; }
+            yield return Shot("ph_16_spy_fly");
+            Check("watching: the joystick flies the camera around the map", Spy.Free && Vector3.Distance(pl.Cam.transform.position, c0) > 6, Vector3.Distance(pl.Cam.transform.position, c0).ToString("0.0"));
+            Spy.Stop();
+            yield return Wait(1.5f);
+            Check("«Хватит следить»: back where we were, visible again", !Spy.On && pl.Model.gameObject.activeSelf && Vector3.Distance(pl.transform.position, homeP) < 2);
+            // two players watch us: two eyes over our head, each looks at its watcher
+            var me = pl.transform.position;
+            for (float t = 0; t < 1.8f; t += Time.unscaledDeltaTime)
+            {
+                Fake();
+                Online.I.Inject(string.Format(System.Globalization.CultureInfo.InvariantCulture, "WQ|fake3|{0}|{1:0.0}|{2:0.0}|{3:0.0}", Online.I.Id, me.x - 8, me.y + 3, me.z - 4));
+                Online.I.Inject(string.Format(System.Globalization.CultureInfo.InvariantCulture, "WQ|fake4|{0}|{1:0.0}|{2:0.0}|{3:0.0}", Online.I.Id, me.x + 8, me.y + 5, me.z - 2));
+                yield return null;
+            }
+            yield return Shot("ph_17_eyes");
+            Check("two watchers: two eyes over our head", Spy.EyeCount == 2, Spy.EyeCount.ToString());
+            yield return Wait(2.5f);
+            Check("they stopped watching: the eyes are gone", Spy.EyeCount == 0);
             // the admin
             Check("cheats are gone for players", !Cheats.EndlessCoins && !Cheats.AdminOn && !Admin.Is);
             Check("a wrong admin code does nothing", !Admin.TryCode("Админ 0000 0000 0000"));

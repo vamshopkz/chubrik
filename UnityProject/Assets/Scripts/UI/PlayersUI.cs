@@ -155,6 +155,17 @@ namespace Chubrik
             var n = UIKit.Txt(tile.transform, string.IsNullOrEmpty(nick) ? "Игрок" : nick, 26, UIKit.Ink, TextAlignmentOptions.MidlineLeft, false);
             UIKit.Place(n.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(66, -164), new Vector2(168, 54));
             n.enableAutoSizing = true; n.fontSizeMin = 14; n.fontSizeMax = 26;
+            if (peer != null && Online.I != null && Online.I.Peers.ContainsKey(peer.id))
+            {
+                // 05.12 the eye: watch this player (they don't see us — only an eye over their head)
+                var pp = peer;
+                var eb = UIKit.Button(tile.transform, "", UIKit.Violet, () => Spy.Start(pp), 20, "Eye_" + key);
+                UIKit.Place(eb.Bg.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-8, -8), new Vector2(62, 56));
+                var ei = new GameObject("Icon", typeof(RectTransform)).AddComponent<RawImage>();
+                ei.transform.SetParent(eb.Bg.transform, false);
+                ei.texture = Spy.EyeTex(); ei.raycastTarget = false;
+                UIKit.Fill(ei.rectTransform, 6, 4, 6, 4);
+            }
             if (btn == null) return;
             var inv = UIKit.Button(tile.transform, btn, btnColor, act, btnFont, "Invite");
             UIKit.Place(inv.Bg.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(222, 54));

@@ -294,7 +294,7 @@ namespace Chubrik
             {
                 var peer = kv.Value;
                 if (now - peer.seen > 10f) { gone.Add(kv.Key); continue; }
-                bool show = playing && peer.SameVersion && (peer.id == RoomWith || peer.id == FootballFans.Watching) && peer.world == Worlds.Current && now - peer.stateSeen < 3f;
+                bool show = playing && peer.SameVersion && (peer.id == RoomWith || peer.id == FootballFans.Watching || peer.id == Spy.Target) && peer.world == Worlds.Current && now - peer.stateSeen < 3f;
                 if (show && peer.avatar == null)
                 {
                     peer.avatar = RemoteChubrik.Spawn(peer, avatarsRoot);
@@ -309,6 +309,8 @@ namespace Chubrik
 
         bool AnyoneHere()
         {
+            if (Spy.On) return false;   // 05.12 watching someone: we are invisible, nothing goes out
+            if (Spy.Watched) return true;   // somebody watches us
             var rp = RoomPeer;   // our position goes only to the friend we are together with
             if (rp != null && rp.SameVersion && rp.world == Worlds.Current) return true;
             // 19.11: playing football — others may watch from the stands
@@ -410,6 +412,9 @@ namespace Chubrik
                 case "KS":
                     HideSeek.OnSeekNet(f);
                     break;
+                case "WQ":
+                    Spy.OnNet(f, id, Id);
+                    break;
                 case "PQ": case "PH":
                     Podhats.OnNet(f);
                     break;
@@ -486,6 +491,7 @@ namespace Chubrik
         {
             var p = PlayerCtl.I;
             if (p == null || peer == null) return;
+            Spy.Quit();
             Window.Close();
             RoomWith = peer.id;
             Send($"J|{Id}|{peer.id}");
