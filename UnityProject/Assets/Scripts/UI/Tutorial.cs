@@ -1388,7 +1388,7 @@ namespace Chubrik
                 // ---------- 8. the wardrobe ----------
                 Scene = 8;
                 Clear();
-                var wc = new Vector3(-5, 0, 18.2f); wc.y = Ground(wc + up * 0.5f);
+                var wc = Lobby.WardrobePos; wc.y = Ground(wc + up * 0.5f);
                 Put(hero, wc + new Vector3(0, 0, -5.6f), wc);
                 Cut(wc + new Vector3(0, 6.6f, -9.2f), wc + new Vector3(0, 0.3f, 0.2f), 52);
                 Circle(() => wc, 3.3f, UIKit.Pink);

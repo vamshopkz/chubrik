@@ -431,7 +431,7 @@ namespace Chubrik
             Check("set bonus is paid only once (the code itself adds its 10 000 000 coins)", Save.P.coins == coinsBefore + Promo.DevCoins && Save.P.tokens == tokensBefore + Promo.DevTokens, $"coins {coinsBefore} → {Save.P.coins}");
 
             // ---- wardrobe: the real chubrik between the panels, the camera turned to the nearest wall ----
-            pl.Teleport(new Vector3(-5, 0.3f, 18.2f), 90);
+            pl.Teleport(Lobby.WardrobePos + Vector3.up * 0.3f, 90);
             yield return Wait(0.5f);
             WardrobeUI.Open("hat");
             yield return Wait(1.2f);
@@ -1373,7 +1373,7 @@ namespace Chubrik
                 bool allOwned = true; foreach (var it in Catalog.Items.Values) if (!Save.Owns(it.id)) allOwned = false;
                 Check("«iPhone» gives every skin in the game", allOwned && Save.P.sets.Count == 8);
                 Save.Wear("hat", "hat_4"); Save.Wear("wings", "wings_0"); Save.Wear("suit", Catalog.Tramp);
-                pl.Teleport(new Vector3(-5, 0.3f, 18.2f), 90);
+                pl.Teleport(Lobby.WardrobePos + Vector3.up * 0.3f, 90);
                 yield return Wait(0.3f);
                 WardrobeUI.Open("hat");
                 yield return Wait(0.6f);

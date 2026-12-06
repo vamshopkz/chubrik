@@ -21,6 +21,8 @@ namespace Chubrik
         // =====================================================================================================
 
         public static readonly Vector3 Spawn = new Vector3(0, 0.3f, 4);
+        /// <summary>06.12: the wardrobe stands in the middle of the left top corner, in front of the «Яйцеброс» portal (the right corner has the ruins portal).</summary>
+        public static readonly Vector3 WardrobePos = new Vector3(-4.35f, 0, 14.8f);
         public static readonly List<Vector3> TokenSpots = new List<Vector3>();
         public static readonly List<LobbyGate> Gates = new List<LobbyGate>();
         /// <summary>Spots the autotest uses.</summary>
@@ -57,7 +59,7 @@ namespace Chubrik
             Rivers();
             Walls();
             Hub();
-            Wardrobe(new Vector3(-5, 0, 18.2f));
+            Wardrobe(WardrobePos);
             Shop(new Vector3(-6.5f, 0, -9.4f));
             Premium(new Vector3(-6.5f, 0, -17.2f));
             PortalArch(new Vector3(18, 0, 19.5f), 0, 2, "ПАРЯЩИЕ РУИНЫ", "B57CFF", M("9AA3AE", 0.2f), "ruins");
@@ -84,7 +86,7 @@ namespace Chubrik
             MakeSolid();
             Football.BuildPad(root);
             Portal8();                 // 19.11 the portal to World 8 (21.11: at its spot in the neon quarter)
-            EggToss.BuildPortal(root, EggToss.PortalPos, YawFacing(EggToss.PortalPos, Spawn));   // 06.12 the portal to our other game «Яйцеброс»
+            EggToss.BuildPortal(root, EggToss.PortalPos, 0);   // 06.12 the portal to our other game «Яйцеброс»
             Eggs.SpawnLobby();
             Bird.ForWorld(1);
             building = false;
@@ -1000,8 +1002,8 @@ namespace Chubrik
             for (int k = 0; k < 15; k++) { float a = (k / 14f - 0.5f) * 2.6f; Cy(root, c + new Vector3(Mathf.Sin(a) * 2.1f, y, -0.9f - Mathf.Cos(a) * 0.75f), new Vector3(0.42f, 0.01f, 0.42f), dark); }
             foreach (var sd in new[] { -1, 1 }) Cy(root, c + new Vector3(sd * 2.85f, y, -0.3f), new Vector3(1.1f, 0.01f, 0.65f), pink);
             Sign(c + new Vector3(0, 0, D / 2 + 0.8f), 0, "ГАРДЕРОБ", "FF5FA2", 5f);
-            Npc(new Vector3(c.x - W / 2 - 1.1f, 0.05f, c.z - 1.2f), 160, "hat_4", "neck_5", "top_5", "color_3", "emote_5", "shoes_4");
-            Npc(new Vector3(c.x + W / 2 + 1.1f, 0.05f, c.z - 1.2f), 200, "hat_6", "wings_0", "color_7", "tail_4", "emote_1", "weapon_2");
+            Npc(new Vector3(c.x - W / 2 - 1.1f, 0.05f, c.z + 1.6f), 160, "hat_4", "neck_5", "top_5", "color_3", "emote_5", "shoes_4");
+            Npc(new Vector3(c.x + W / 2 + 1.1f, 0.05f, c.z + 1.6f), 200, "hat_6", "wings_0", "color_7", "tail_4", "emote_1", "weapon_2");
             Zones.Add(c, 2.9f, "ГАРДЕРОБ", () => WardrobeUI.Open(), () => Worlds.Current == 1, Zones.Kind.Step);   // step onto the face
         }
 

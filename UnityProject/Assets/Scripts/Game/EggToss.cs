@@ -10,7 +10,7 @@ namespace Chubrik
     public static class EggToss
     {
         public const string Url = "https://vamshopkz.github.io/egg-toss/";
-        public static readonly Vector3 PortalPos = new Vector3(11.5f, 0, -1.5f);
+        public static readonly Vector3 PortalPos = new Vector3(-4.35f, 0, 20.4f);   // 06.12 the left top corner, behind the wardrobe (like the ruins portal in the right corner)
         public static int Went;   // tests: how many times we left for it
 
         /// <summary>«Перейти в Яйцеброс?» — then go.</summary>
