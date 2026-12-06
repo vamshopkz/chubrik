@@ -46,7 +46,7 @@ namespace Chubrik
             UIKit.Place(col, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -170), new Vector2(560, 720));
             var vl = col.gameObject.AddComponent<VerticalLayoutGroup>();
             vl.spacing = 12; vl.childControlHeight = false; vl.childControlWidth = true; vl.childForceExpandHeight = false;
-            void Btn(string label, Color c, System.Action a, float h = 78, float font = 38)
+            void Btn(string label, Color c, System.Action a, float h = 70, float font = 36)
             {
                 var b = UIKit.Button(col, label, c, a, font);
                 b.Bg.rectTransform.sizeDelta = new Vector2(560, h);
@@ -54,6 +54,7 @@ namespace Chubrik
             Btn("ИГРАТЬ", UIKit.Green, CharSlots.Open, 112, 52);   // 22.11: first pick a chubrik (or make a new one)
             Btn("ИГРОКИ ОНЛАЙН", UIKit.Violet, () => { CloseMain(); PlayersUI.Open(); });
             Btn("ПОДХАТЫ", UIKit.Pink, () => { CloseMain(); Podhats.Open(); });
+            Btn("ЯЙЦЕБРОС — ДРУГАЯ ИГРА", UIKit.Gold, () => { CloseMain(); EggToss.Ask(); });   // 06.12
             Btn("ТАБЛИЦА РЕКОРДОВ", UIKit.Orange, () => { CloseMain(); RecordsUI.Open(); });
             Btn("ПРОМОКОДЫ", UIKit.Pink, () => { CloseMain(); PromoWindow(); });
             Btn("НАСТРОЙКИ", UIKit.Blue, () => { CloseMain(); Settings(); });
@@ -102,6 +103,7 @@ namespace Chubrik
                 if (Worlds.Current == 1 && !Worlds.Level) w.Row("Футбол", Football.Inside(PlayerCtl.I.transform.position) ? "Ты на стадионе" : "Стадион: 10 уровней или матч с другом", Football.Inside(PlayerCtl.I.transform.position) ? "В ЛОББИ" : "ИГРАТЬ", UIKit.Green, () => { if (Football.Inside(PlayerCtl.I.transform.position)) { Window.Close(); Football.Leave(); } else Football.Menu(); });
                 if (Admin.Is) w.Row("Админ-панель", "Ты админ: копируй вещи, ставь их, полёт и бан игроков", "ОТКРЫТЬ", UIKit.Red, () => { Window.Close(); Save.P.adminOn = true; Save.Write(); AdminPanel.Open(); });
                 w.Row("Подхаты", "Картинка рядом с ником: готовые, фото из игры или из галереи", "ОТКРЫТЬ", UIKit.Pink, Podhats.Open);
+                w.Row("Яйцеброс", "Другая наша игра: бросай яйца, выводи питомцев", "ПЕРЕЙТИ", UIKit.Gold, EggToss.Ask);
                 w.Row("Промокоды", "Напиши секретное слово — и случится что-то интересное", "ВВЕСТИ", UIKit.Pink, PromoWindow);
                 w.Row("Таблица рекордов", "Кто больше всех собрал монет, друзей, миров, жетонов и яиц", "СМОТРЕТЬ", UIKit.Orange, RecordsUI.Open);
                 w.Row("Настройки", null, "ОТКРЫТЬ", UIKit.Blue, Settings);

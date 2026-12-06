@@ -2300,6 +2300,24 @@ namespace Chubrik
             yield return Shot("ph_13_records_hearts");
             Hearts.Take("pidvasya");
             Window.Close();
+            // 06.12 «Яйцеброс»: a portal in the lobby and a menu button take us to our other game
+            {
+                var ep = EggToss.PortalPos; var dir = (Lobby.Spawn - ep); dir.y = 0; dir = dir.normalized;
+                var at = ep + dir * 15f + Vector3.up * 0.3f;
+                var fd = ep - at;
+                pl.Teleport(at, Mathf.Atan2(fd.x, fd.z) * Mathf.Rad2Deg);
+                yield return Wait(1.2f);
+                yield return Shot("ph_18_eggtoss_portal");
+                Check("the Яйцеброс portal stands in the lobby", GameObject.Find("PortalEggToss") != null);
+                EggToss.Ask();
+                yield return Wait(0.8f);
+                yield return Shot("ph_19_eggtoss_window");
+                int w0 = EggToss.Went;
+                EggToss.Go();
+                Check("«ПЕРЕЙТИ» takes us to Яйцеброс", EggToss.Went == w0 + 1 && UIRoot.Open == null);
+                pl.Teleport(Lobby.Spawn, 0);
+                yield return Wait(0.5f);
+            }
             // 05.12 the eye: watch a player — the camera goes to them, we are hidden; they get an eye over the head
             int sseq = 1;
             var homeP = pl.transform.position;

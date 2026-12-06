@@ -84,6 +84,7 @@ namespace Chubrik
             MakeSolid();
             Football.BuildPad(root);
             Portal8();                 // 19.11 the portal to World 8 (21.11: at its spot in the neon quarter)
+            EggToss.BuildPortal(root, EggToss.PortalPos, YawFacing(EggToss.PortalPos, Spawn));   // 06.12 the portal to our other game «Яйцеброс»
             Eggs.SpawnLobby();
             Bird.ForWorld(1);
             building = false;
