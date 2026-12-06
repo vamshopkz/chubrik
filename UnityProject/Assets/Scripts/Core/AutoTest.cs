@@ -2349,6 +2349,11 @@ namespace Chubrik
             {
                 Check("the admin code makes this device the admin", Admin.TryCode(code) && Admin.Is && Cheats.AdminOn == Save.P.adminOn);
                 Check("the admin's ban signature checks out (a changed one does not)", Admin.SelfTest());
+                Admin.OnNick(new[] { "NICK", "pidfake", "Хакер", "1", "abcdef" });
+                Check("a fake rename is ignored", !Admin.Renames.ContainsKey("pidfake"));
+                Online.I.Inject($"H|fake9|{Application.version}|1|{look}|АДМИН|0||pidren");
+                Admin.Rename("pidren", "бомж");
+                Check("the admin renames a player: «АДМИН» → «бомж»", Admin.Renames.TryGetValue("pidren", out var rn) && rn == "бомж" && Online.I.Peers["fake9"].nick == "бомж");
                 Save.P.adminOn = true;
                 yield return Wait(1f);
                 yield return Shot("city_08_admin_panel");

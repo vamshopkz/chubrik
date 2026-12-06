@@ -134,6 +134,51 @@ namespace Chubrik
             return true;
         }
 
+        // ---------------- 06.12 the admin renames a player ----------------
+
+        public const string NickTopic = "chubrik/v1/nick";
+        /// <summary>Profile id → the nickname the admin gave (signed «NICK|pid|nick|time|sig», kept on the relay).</summary>
+        public static readonly Dictionary<string, string> Renames = new Dictionary<string, string>();
+
+        public static void Rename(string pid, string nick)
+        {
+            if (!Is || Online.I == null || string.IsNullOrEmpty(pid)) return;
+            nick = Online.Clean(nick);
+            if (nick == "") return;
+            string body = $"NICK|{pid}|{nick}|{Online.NowUnix}";
+            Online.I.PublishAll(NickTopic + "/" + pid, body + "|" + Sign(body), true);
+            ApplyNick(pid, nick);
+            Hud.Toast($"Ник поменян на «{nick}»", UIKit.Lime);
+        }
+
+        public static void OnNick(string[] f)
+        {
+            if (f.Length < 5 || string.IsNullOrEmpty(f[1]) || string.IsNullOrEmpty(f[2])) return;
+            if (!Verify(string.Join("|", f, 0, 4), f[4])) return;
+            ApplyNick(f[1], f[2]);
+        }
+
+        static void ApplyNick(string pid, string nick)
+        {
+            Renames[pid] = nick;
+            var on = Online.I;
+            if (on != null)
+            {
+                if (on.Records.TryGetValue(pid, out var r)) r.nick = nick;
+                foreach (var p in on.Peers.Values) if (p.pid == pid) p.nick = nick;
+            }
+            // it is us: our nickname changes
+            if (Save.P != null && Save.P.id == pid && Save.P.nick != nick)
+            {
+                Save.P.nick = nick; Save.Write();
+                on?.HelloSoon();
+                Hud.Toast($"Админ поменял тебе ник на «{nick}»", UIKit.Orange);
+            }
+        }
+
+        /// <summary>The nickname to show for a profile (the admin's one wins).</summary>
+        public static string NickFor(string pid, string nick) => pid != null && Renames.TryGetValue(pid, out var n) ? n : nick;
+
         // ---------------- the ban window ----------------
 
         static string filter = "";

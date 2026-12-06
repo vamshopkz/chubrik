@@ -137,7 +137,7 @@ namespace Chubrik
 
         /// <summary>v0.27: voice pieces go to the friend's own topic (nobody else gets them).</summary>
         public const string VoiceTopic = "chubrik/v1/voice";
-        string Subs => Topic + "\n" + StatsTopic + "/#" + "\n" + VoiceTopic + "/" + Id + "\n" + Admin.BanTopic + "/#" + "\n" + Hearts.Topic + "/#";
+        string Subs => Topic + "\n" + StatsTopic + "/#" + "\n" + VoiceTopic + "/" + Id + "\n" + Admin.BanTopic + "/#" + "\n" + Hearts.Topic + "/#" + "\n" + Admin.NickTopic + "/#";
 
         public void PublishAll(string topic, string m, bool retain)
         {
@@ -337,6 +337,7 @@ namespace Chubrik
             if (f.Length < 2) return;
             string id = f[1];
             if (f[0] == "BAN" || f[0] == "UNBAN") { Admin.OnNet(f); return; }   // 29.11 signed bans from the admin
+            if (f[0] == "NICK") { Admin.OnNick(f); return; }   // 06.12 the admin renamed a player
             if (id == Id && f[0] != "R") return;   // our own message back from the relay
             float now = Time.unscaledTime;
             switch (f[0])
@@ -351,6 +352,7 @@ namespace Chubrik
                     peer.lockUntil = f.Length >= 7 && long.TryParse(f[6], out var lu) ? lu : 0;
                     peer.podhat = f.Length >= 8 ? f[7] : "";
                     peer.pid = f.Length >= 9 ? f[8] : "";
+                    peer.nick = Admin.NickFor(peer.pid, peer.nick);
                     // an older game (before the records): still put them in the table while they are online
                     if (string.Compare(peer.ver, "0.17", StringComparison.Ordinal) < 0 && peer.ver.Length <= 4 && !Records.ContainsKey("s:" + id))
                         Records["s:" + id] = new Record { pid = "s:" + id, nick = string.IsNullOrEmpty(peer.nick) ? "Игрок (старая версия)" : peer.nick, old = true, lookStr = f[4], look = ParseLook(f[4]) };
@@ -438,6 +440,7 @@ namespace Chubrik
                     if (f[1] == Save.P.id) break;   // our own line comes back from the relay
                     var r = ParseRecord(string.Join("|", f));
                     if (r == null) break;
+                    r.nick = Admin.NickFor(r.pid, r.nick);
                     if (injecting) { r.raw = null; Records[r.pid] = r; break; }
                     fromRelay.Add(r.pid);
                     if (!Records.TryGetValue(r.pid, out var had) || had.raw != r.raw) bookDirty = true;
