@@ -14,6 +14,8 @@ VER=$(grep -m1 "bundleVersion:" $HERE/UnityProject/ProjectSettings/ProjectSettin
 OLD=$HERE/web-old; rm -rf $OLD
 git -c credential.helper= -c credential.helper="!$GH auth git-credential" clone -q --depth 1 -b gh-pages "https://github.com/$REPO.git" $OLD 2>/dev/null || true
 [ -d $OLD/v ] && cp -R $OLD/v $DIR/
+# 06.12: keep the site's history — only the new files go up (a fresh repo each time grew to ~450 MB and the push broke)
+rm -rf $HERE/web-git-tmp; [ -d $OLD/.git ] && mv $OLD/.git $HERE/web-git-tmp
 # the version that was on the front page until now also moves into its own folder
 OV=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['version'])" $OLD/version.json 2>/dev/null || true)
 if [ -n "$OV" ] && [ "$OV" != "$VER" ] && [ ! -d $DIR/v/$OV ]; then
@@ -48,7 +50,7 @@ for v in os.listdir(vdir) if os.path.isdir(vdir) else []:
     open(f, 'w', encoding='utf-8').write(html[:i + 1] + btn + html[i + 1:])
 PY
 cd $DIR
-git init -q -b gh-pages
+if [ -d $HERE/web-git-tmp ]; then mv $HERE/web-git-tmp .git; else git init -q -b gh-pages; fi
 git add -A
 git -c user.name="$LOGIN" -c user.email="$LOGIN@users.noreply.github.com" commit -q \
   -m "Браузерная версия $(date +%Y-%m-%d\ %H:%M)" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
